@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merry Christmas - 겨울밤 크리스마스 애니메이션</title>
+  <style>
+    /* =========================================================
+       1. 기본 초기화 및 겨울밤 하늘 배경 스타일 (CSS)
+       ========================================================= */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #04091a;
+      font-family: 'Georgia', 'Palatino Linotype', 'Times New Roman', 'Malgun Gothic', serif;
+      user-select: none;
+    }
+
+    /* 전체 장면을 감싸는 무대 컨테이너 */
+    .scene {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      /* 깊은 겨울밤 그라데이션 하늘 */
+      background:
+        radial-gradient(ellipse at 20% 18%, rgba(76, 118, 198, 0.28) 0%, transparent 48%),
+        radial-gradient(ellipse at 80% 25%, rgba(42, 92, 168, 0.22) 0%, transparent 52%),
+        linear-gradient(180deg, #030716 0%, #091533 38%, #132954 72%, #1d3c6e 100%);
+    }
+
+    /* =========================================================
+       2. 겨울밤 오로라 (은은하게 일렁이는 북극광 효과)
+       ========================================================= */
+    .aurora {
+      position: absolute;
+      inset: -10% -15% 35% -15%;
+      pointer-events: none;
+      opacity: 0.45;
+      filter: blur(42px);
+      z-index: 1;
+    }
+
+    .aurora::before,
+    .aurora::after {
+      content: '';
+      position: absolute;
+      width: 120%;
+      height: 60%;
+      border-radius: 50%;
+    }
+
+    .aurora::before {
+      top: 5%;
+      left: -10%;
+      background: linear-gradient(90deg, transparent, rgba(56, 217, 169, 0.35), rgba(92, 168, 255, 0.4), transparent);
+      animation: auroraDriftA 14s ease-in-out infinite alternate;
+    }
+
+    .aurora::after {
+      top: 14%;
+      right: -10%;
+      background: linear-gradient(90deg, transparent, rgba(132, 94, 247, 0.28), rgba(77, 218, 195, 0.32), transparent);
+      animation: auroraDriftB 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes auroraDriftA {
+      0% { transform: translateX(-6%) translateY(0) rotate(-3deg) scaleY(0.95); }
+      100% { transform: translateX(6%) translateY(18px) rotate(2deg) scaleY(1.12); }
+    }
+
+    @keyframes auroraDriftB {
+      0% { transform: translateX(5%) translateY(10px) rotate(3deg) scaleY(1.08); }
+      100% { transform: translateX(-7%) translateY(-10px) rotate(-2deg) scaleY(0.92); }
+    }
+
+    /* =========================================================
+       3. 캔버스 레이어 (별, 산타 마법가루, 눈송이)
+       ========================================================= */
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    #skyCanvas { z-index: 2; }      /* 반짝이는 별 + 산타 썰매 별가루 */
+    #snowCanvas { z-index: 12; }    /* 하늘에서 내리는 눈송이 + 클릭 반짝이 */
+
+    /* =========================================================
+       4. 밤하늘의 보름달
+       ========================================================= */
+    .moon {
+      position: absolute;
+      top: 9%;
+      left: 11%;
+      width: clamp(72px, 8.5vw, 118px);
+      height: clamp(72px, 8.5vw, 118px);
+      border-radius: 50%;
+      z-index: 3;
+      background: radial-gradient(circle at 34% 34%, #fffef2 0%, #fff4c9 52%, #ebd696 86%, #d2b66d 100%);
+      box-shadow:
+        0 0 28px rgba(255, 244, 200, 0.72),
+        0 0 75px rgba(255, 232, 163, 0.38),
+        0 0 150px rgba(173, 211, 255, 0.25);
+      animation: moonGlow 6s ease-in-out infinite alternate;
+    }
+
+    /* 달 표면의 은은한 분화구 질감 */
+    .moon::before,
+    .moon::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(188, 160, 98, 0.22);
+    }
+
+    .moon::before {
+      width: 24%;
+      height: 24%;
+      top: 26%;
+      left: 52%;
+      box-shadow: -22px 24px 0 -4px rgba(188, 160, 98, 0.16);
+    }
+
+    .moon::after {
+      width: 15%;
+      height: 15%;
+      bottom: 24%;
+      left: 28%;
+    }
+
+    @keyframes moonGlow {
+      0% { transform: scale(1); filter: brightness(1); }
+      100% { transform: scale(1.03); filter: brightness(1.07); }
+    }
+
+    /* =========================================================
+       5. 화면을 지나가는 산타와 루돌프
+       ========================================================= */
+    .santa-flight {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: clamp(260px, 28vw, 400px);
+      z-index: 5;
+      pointer-events: none;
+      will-change: transform;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.45));
+    }
+
+    /* 루돌프의 빨간 코 반짝임 애니메이션 */
+    .rudolph-nose-glow {
+      animation: nosePulse 0.9s ease-in-out infinite alternate;
+      transform-origin: center;
+    }
+
+    @keyframes nosePulse {
+      0% { opacity: 0.7; }
+      100% { opacity: 1; }
+    }
+
+    /* 사슴 다리 달리는 애니메이션 */
+    .reindeer-legs-front {
+      transform-box: fill-box;
+      transform-origin: top center;
+      animation: gallopFront 0.55s ease-in-out infinite alternate;
+    }
+
+    .reindeer-legs-back {
+      transform-box: fill-box;
+      transform-origin: top center;
+      animation: gallopBack 0.55s ease-in-out infinite alternate;
+    }
+
+    @keyframes gallopFront {
+      0% { transform: rotate(-18deg); }
+      100% { transform: rotate(22deg); }
+    }
+
+    @keyframes gallopBack {
+      0% { transform: rotate(20deg); }
+      100% { transform: rotate(-16deg); }
+    }
+
+    /* =========================================================
+       6. 눈 덮인 산, 마을, 언덕 배경 (SVG 레이어)
+       ========================================================= */
+    .landscape-layer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 46%;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .landscape-layer svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 마을 창문의 따뜻한 불빛 깜빡임 */
+    .cabin-window {
+      animation: windowFlicker 4s ease-in-out infinite alternate;
+    }
+    .cabin-window:nth-of-type(even) {
+      animation-delay: -1.8s;
+    }
+
+    @keyframes windowFlicker {
+      0% { opacity: 0.78; }
+      100% { opacity: 1; }
+    }
+
+    /* =========================================================
+       7. 반짝이는 크리스마스 트리 영역
+       ========================================================= */
+    .trees-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      pointer-events: none;
+    }
+
+    /* 오른쪽 메인 대형 크리스마스 트리 */
+    .hero-tree {
+      position: absolute;
+      right: clamp(2%, 5vw, 7%);
+      bottom: 4.5%;
+      width: clamp(200px, 23vw, 340px);
+      filter: drop-shadow(0 18px 24px rgba(2, 9, 25, 0.55));
+    }
+
+    /* 왼쪽 보조 크리스마스 트리 */
+    .side-tree {
+      position: absolute;
+      left: clamp(2%, 4.5vw, 6.5%);
+      bottom: 5.5%;
+      width: clamp(145px, 16vw, 240px);
+      filter: drop-shadow(0 14px 20px rgba(2, 9, 25, 0.5));
+    }
+
+    /* 트리 꼭대기 별의 반짝임 */
+    .tree-star {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: starPulse 2.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes starPulse {
+      0% {
+        transform: scale(0.95) rotate(-4deg);
+        filter: drop-shadow(0 0 10px rgba(255, 224, 102, 0.85));
+      }
+      100% {
+        transform: scale(1.09) rotate(4deg);
+        filter: drop-shadow(0 0 24px rgba(255, 242, 166, 1));
+      }
+    }
+
+    /* =========================================================
+       8. 화면 중앙 "Merry Christmas" 타이틀
+       ========================================================= */
+    .greeting-wrap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -52%);
+      z-index: 10;
+      text-align: center;
+      pointer-events: none;
+      width: min(90vw, 820px);
+      padding: 20px 28px;
+    }
+
+    /* 텍스트 뒤의 은은한 밤하늘 후광 (가독성 향상) */
+    .greeting-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -24px -32px;
+      background: radial-gradient(ellipse at center, rgba(8, 20, 48, 0.58) 0%, rgba(8, 20, 48, 0.2) 52%, transparent 74%);
+      border-radius: 50%;
+      z-index: -1;
+    }
+
+    .greeting-badge {
+      display: inline-block;
+      font-family: 'Malgun Gothic', sans-serif;
+      font-size: clamp(0.75rem, 1.15vw, 0.92rem);
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: #ffe8a3;
+      opacity: 0.92;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    .greeting-title {
+      font-size: clamp(2.6rem, 6.8vw, 5.4rem);
+      font-weight: 700;
+      font-style: italic;
+      line-height: 1.12;
+      letter-spacing: 0.03em;
+      /* 금빛과 순백의 반짝이는 그라데이션 텍스트 */
+      background: linear-gradient(
+        115deg,
+        #fff9e6 0%,
+        #ffe082 22%,
+        #ffffff 45%,
+        #ffd56b 68%,
+        #fff5d1 100%
+      );
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 18px rgba(255, 214, 102, 0.45))
+              drop-shadow(0 8px 26px rgba(0, 0, 0, 0.7));
+      animation: titleShimmer 5.5s linear infinite, titleFloat 4.5s ease-in-out infinite;
+    }
+
+    .greeting-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 14px auto 12px;
+      color: #ffd97d;
+      font-size: 0.95rem;
+      opacity: 0.9;
+    }
+
+    .greeting-divider::before,
+    .greeting-divider::after {
+      content: '';
+      width: clamp(44px, 8vw, 96px);
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 224, 130, 0.85), transparent);
+    }
+
+    .greeting-sub {
+      font-family: 'Malgun Gothic', sans-serif;
+      font-size: clamp(0.88rem, 1.35vw, 1.08rem);
+      font-weight: 400;
+      color: rgba(235, 245, 255, 0.92);
+      letter-spacing: 0.08em;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+    }
+
+    @keyframes titleShimmer {
+      0% { background-position: 0% center; }
+      100% { background-position: 220% center; }
+    }
+
+    @keyframes titleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* =========================================================
+       9. 하단 인터랙션 버튼 바 (학생이 직접 눌러볼 수 있는 기능)
+       ========================================================= */
+    .controls {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(8, 18, 42, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .ctrl-btn {
+      font-family: 'Malgun Gothic', sans-serif;
+      font-size: 0.84rem;
+      color: #f3f7ff;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 7px 14px;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 224, 130, 0.22);
+      border-color: rgba(255, 224, 130, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* 작은 모바일 화면 대응 */
+    @media (max-width: 720px) {
+      .side-tree {
+        display: none;
+      }
+      .hero-tree {
+        right: 50%;
+        transform: translateX(50%);
+        bottom: 6%;
+        width: 210px;
+        opacity: 0.94;
+      }
+      .greeting-wrap {
+        top: 34%;
+      }
+      .controls {
+        bottom: 12px;
+        width: calc(100% - 24px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="scene" id="scene" aria-label="겨울밤 크리스마스 애니메이션">
+    <!-- 1. 오로라 배경 -->
+    <div class="aurora" aria-hidden="true"></div>
+
+    <!-- 2. 반짝이는 별 & 산타 마법 별가루 캔버스 -->
+    <canvas id="skyCanvas" aria-hidden="true"></canvas>
+
+    <!-- 3. 겨울밤 보름달 -->
+    <div class="moon" aria-hidden="true"></div>
+
+    <!-- 4. 화면을 지나가는 산타와 루돌프 SVG -->
+    <div class="santa-flight" id="santaFlight" aria-hidden="true">
+      <svg viewBox="0 0 460 150" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- 루돌프 빨간 코 발광 그라데이션 -->
+          <radialGradient id="noseGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ff4d4d" stop-opacity="1" />
+            <stop offset="45%" stop-color="#ff2a2a" stop-opacity="0.7" />
+            <stop offset="100%" stop-color="#ff0000" stop-opacity="0" />
+          </radialGradient>
+          <!-- 금빛 썰매 그라데이션 -->
+          <linearGradient id="goldTrim" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fff0a6" />
+            <stop offset="50%" stop-color="#f7c948" />
+            <stop offset="100%" stop-color="#c98a18" />
+          </linearGradient>
+          <!-- 붉은 썰매 본체 그라데이션 -->
+          <linearGradient id="sleighRed" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#e53935" />
+            <stop offset="100%" stop-color="#8e1318" />
+          </linearGradient>
+        </defs>
+
+        <!-- 고삐 (산타 손에서 사슴들까지 연결) -->
+        <path d="M 122 72 Q 195 86, 268 78 T 388 70" fill="none" stroke="#ffd97d" stroke-width="1.8" stroke-dasharray="3 2" opacity="0.9" />
+        <path d="M 122 76 Q 210 92, 305 84 T 396 74" fill="none" stroke="#ffd97d" stroke-width="1.2" opacity="0.65" />
+
+        <!-- ====== 산타 썰매 ====== -->
+        <g id="sleigh">
+          <!-- 선물 보따리 -->
+          <ellipse cx="66" cy="64" rx="22" ry="20" fill="#6d4c41" />
+          <path d="M 55 46 Q 66 39, 77 46 L 72 52 L 60 52 Z" fill="#8d6e63" />
+          <!-- 보따리 위로 살짝 나온 선물 상자들 -->
+          <rect x="48" y="47" width="13" height="13" rx="2" fill="#2ecc71" transform="rotate(-14 54 53)" />
+          <rect x="65" y="42" width="12" height="12" rx="2" fill="#3498db" transform="rotate(12 71 48)" />
+          <rect x="57" y="44" width="11" height="11" rx="2" fill="#f1c40f" transform="rotate(-4 62 49)" />
+
+          <!-- 산타클로스 -->
+          <!-- 산타 몸통 -->
+          <path d="M 88 82 C 86 60, 114 58, 116 82 Z" fill="#d62828" />
+          <!-- 산타 흰 털 장식 -->
+          <rect x="97" y="61" width="5" height="20" rx="2" fill="#ffffff" />
+          <!-- 산타 팔 (인사하며 고삐를 잡음) -->
+          <path d="M 110 68 Q 124 66, 130 56" fill="none" stroke="#d62828" stroke-width="7" stroke-linecap="round" />
+          <circle cx="131" cy="55" r="4" fill="#ffffff" />
+          <!-- 산타 얼굴 -->
+          <circle cx="102" cy="51" r="9.5" fill="#ffd9b8" />
+          <!-- 산타 흰 수염 -->
+          <path d="M 94 54 Q 102 69, 112 56 Q 105 59, 94 54 Z" fill="#ffffff" />
+          <!-- 산타 모자 -->
+          <path d="M 92 46 Q 101 30, 113 43 L 94 48 Z" fill="#d62828" />
+          <rect x="91" y="44" width="22" height="4.5" rx="2.2" fill="#ffffff" />
+          <circle cx="114" cy="41" r="3.6" fill="#ffffff" />
+
+          <!-- 썰매 본체 -->
+          <path d="M 32 70 C 32 95, 58 104, 108 104 L 142 104 C 156 104, 165 92, 160 80 C 156 72, 145 76, 142 84 C 134 90, 120 90, 114 82 L 80 82 C 68 82, 54 74, 48 64 C 42 56, 32 60, 32 70 Z" fill="url(#sleighRed)" stroke="url(#goldTrim)" stroke-width="2.4" />
+          <!-- 썰매 금빛 장식선 -->
+          <path d="M 46 84 Q 95 96, 144 92" fill="none" stroke="url(#goldTrim)" stroke-width="2.5" stroke-linecap="round" />
+          <!-- 썰매 날 (러너) -->
+          <path d="M 28 112 L 154 112 C 170 112, 178 102, 174 92 C 171 86, 164 89, 166 95" fill="none" stroke="url(#goldTrim)" stroke-width="4" stroke-linecap="round" />
+          <!-- 썰매 지지대 -->
+          <line x1="56" y1="100" x2="52" y2="112" stroke="url(#goldTrim)" stroke-width="3" />
+          <line x1="126" y1="103" x2="128" y2="112" stroke="url(#goldTrim)" stroke-width="3" />
+        </g>
+
+        <!-- ====== 두 번째 순록 (뒤쪽) ====== -->
+        <g id="reindeer2" transform="translate(226, 46)">
+          <!-- 뒷다리 -->
+          <path class="reindeer-legs-back" d="M 16 40 L 6 58 M 22 40 L 16 58" stroke="#6f4528" stroke-width="4.2" stroke-linecap="round" />
+          <!-- 앞다리 -->
+          <path class="reindeer-legs-front" d="M 52 38 L 62 56 M 47 40 L 54 58" stroke="#6f4528" stroke-width="4.2" stroke-linecap="round" />
+          <!-- 몸통 -->
+          <ellipse cx="35" cy="34" rx="23" ry="11" fill="#8b5a34" />
+          <!-- 꼬리 -->
+          <path d="M 12 31 L 5 26" stroke="#c89f78" stroke-width="4" stroke-linecap="round" />
+          <!-- 목과 머리 -->
+          <path d="M 50 30 L 62 15" stroke="#8b5a34" stroke-width="9" stroke-linecap="round" />
+          <ellipse cx="68" cy="14" rx="10" ry="6" fill="#8b5a34" />
+          <!-- 붉은 목걸이 -->
+          <path d="M 50 26 L 59 29" stroke="#e53935" stroke-width="4" stroke-linecap="round" />
+          <circle cx="58" cy="30" r="2.6" fill="#ffd95a" />
+          <!-- 뿔 -->
+          <path d="M 63 9 L 60 -3 M 60 2 L 54 -1 M 66 8 L 69 -3 M 68 2 L 73 0" stroke="#d7b48b" stroke-width="2.2" stroke-linecap="round" />
+        </g>
+
+        <!-- ====== 선두 루돌프 (반짝이는 빨간 코!) ====== -->
+        <g id="rudolph" transform="translate(332, 36)">
+          <!-- 뒷다리 -->
+          <path class="reindeer-legs-back" d="M 16 44 L 4 64 M 24 44 L 16 64" stroke="#784928" stroke-width="4.5" stroke-linecap="round" />
+          <!-- 앞다리 -->
+          <path class="reindeer-legs-front" d="M 56 42 L 69 60 M 50 44 L 58 63" stroke="#784928" stroke-width="4.5" stroke-linecap="round" />
+          <!-- 몸통 -->
+          <ellipse cx="37" cy="37" rx="25" ry="12" fill="#9c663b" />
+          <!-- 밝은 배 털 -->
+          <ellipse cx="39" cy="41" rx="15" ry="5" fill="#c99768" opacity="0.65" />
+          <!-- 꼬리 -->
+          <path d="M 12 34 L 4 28" stroke="#e6c39c" stroke-width="4.5" stroke-linecap="round" />
+          <!-- 목과 머리 -->
+          <path d="M 54 33 L 67 16" stroke="#9c663b" stroke-width="10" stroke-linecap="round" />
+          <ellipse cx="74" cy="15" rx="11.5" ry="6.8" fill="#9c663b" />
+          <!-- 눈 -->
+          <circle cx="75" cy="13" r="1.4" fill="#1a120b" />
+          <!-- 붉은 목걸이와 황금 방울 -->
+          <path d="M 54 28 L 64 32" stroke="#e53935" stroke-width="4.5" stroke-linecap="round" />
+          <circle cx="63" cy="33" r="3" fill="#ffe066" />
+          <!-- 멋진 사슴 뿔 -->
+          <path d="M 68 9 L 64 -5 M 66 2 L 58 -2 M 72 8 L 76 -6 M 74 1 L 81 -2" stroke="#e2c299" stroke-width="2.5" stroke-linecap="round" />
+          <!-- 루돌프의 빛나는 빨간 코 -->
+          <circle class="rudolph-nose-glow" cx="87" cy="16" r="15" fill="url(#noseGlow)" />
+          <circle cx="86.5" cy="16" r="4.2" fill="#ff2e2e" />
+          <circle cx="85.5" cy="14.8" r="1.4" fill="#ffc4c4" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- 5. 눈 덮인 산, 아늑한 겨울 마을, 설원 언덕 -->
+    <div class="landscape-layer" aria-hidden="true">
+      <svg viewBox="0 0 1440 420" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="mountainFar" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#223e6d" />
+            <stop offset="100%" stop-color="#112347" />
+          </linearGradient>
+          <linearGradient id="snowHillBack" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#c9dff5" />
+            <stop offset="100%" stop-color="#7fa4cc" />
+          </linearGradient>
+          <linearGradient id="snowHillFront" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#f2f8ff" />
+            <stop offset="55%" stop-color="#d8e9fa" />
+            <stop offset="100%" stop-color="#aac7e5" />
+          </linearGradient>
+        </defs>
+
+        <!-- 먼 설산 실루엣 -->
+        <path d="M 0 260 L 180 130 L 340 215 L 540 95 L 740 210 L 960 115 L 1180 200 L 1340 120 L 1440 185 L 1440 420 L 0 420 Z" fill="url(#mountainFar)" opacity="0.82" />
+
+        <!-- 뒤쪽 눈 언덕 -->
+        <path d="M 0 275 Q 260 205, 560 268 T 1120 250 Q 1300 232, 1440 265 L 1440 420 L 0 420 Z" fill="url(#snowHillBack)" />
+
+        <!-- 먼 마을의 아늑한 오두막들 -->
+        <g transform="translate(360, 224)">
+          <!-- 오두막 1 -->
+          <rect x="0" y="16" width="38" height="24" fill="#2c3e5e" />
+          <polygon points="-5,17 19,-1 43,17" fill="#eef6ff" />
+          <rect class="cabin-window" x="7" y="23" width="8" height="9" rx="1" fill="#ffd970" />
+          <rect class="cabin-window" x="23" y="23" width="8" height="9" rx="1" fill="#ffca4b" />
+          <!-- 오두막 2 -->
+          <rect x="52" y="21" width="30" height="20" fill="#243552" />
+          <polygon points="48,22 67,7 86,22" fill="#e6f2ff" />
+          <rect class="cabin-window" x="61" y="27" width="10" height="8" rx="1" fill="#ffd970" />
+        </g>
+
+        <g transform="translate(870, 222)">
+          <!-- 오두막 3 -->
+          <rect x="0" y="18" width="44" height="26" fill="#263858" />
+          <polygon points="-6,19 22,0 50,19" fill="#eef6ff" />
+          <rect class="cabin-window" x="8" y="25" width="9" height="10" rx="1" fill="#ffcf56" />
+          <rect class="cabin-window" x="26" y="25" width="9" height="10" rx="1" fill="#ffe184" />
+        </g>
+
+        <!-- 앞쪽 눈 덮인 설원 언덕 -->
+        <path d="M 0 325 Q 340 268, 720 322 T 1440 296 L 1440 420 L 0 420 Z" fill="url(#snowHillFront)" />
+      </svg>
+    </div>
+
+    <!-- 6. 반짝이는 크리스마스 트리 (좌/우 조화로운 배치) -->
+    <div class="trees-stage" aria-hidden="true">
+      <!-- 왼쪽 보조 크리스마스 트리 -->
+      <svg class="side-tree" id="sideTreeSvg" viewBox="0 0 260 360" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="pineDarkL" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1e6f4c" />
+            <stop offset="100%" stop-color="#0b3626" />
+          </linearGradient>
+          <linearGradient id="pineMidL" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#27875c" />
+            <stop offset="100%" stop-color="#104933" />
+          </linearGradient>
+        </defs>
+        <!-- 나무 그림자 -->
+        <ellipse cx="130" cy="336" rx="76" ry="14" fill="rgba(16, 40, 74, 0.28)" />
+        <!-- 나무 기둥 -->
+        <rect x="114" y="286" width="32" height="48" rx="4" fill="#5c3a21" />
+        <!-- 솔잎 층 (아래에서 위로) -->
+        <path d="M 130 165 L 34 295 Q 130 312, 226 295 Z" fill="url(#pineDarkL)" />
+        <path d="M 130 116 L 52 238 Q 130 254, 208 238 Z" fill="url(#pineMidL)" />
+        <path d="M 130 74 L 72 182 Q 130 196, 188 182 Z" fill="url(#pineDarkL)" />
+        <path d="M 130 38 L 88 128 Q 130 138, 172 128 Z" fill="url(#pineMidL)" />
+        <!-- 가지 끝 하얀 눈 -->
+        <path d="M 52 238 Q 130 254, 208 238" fill="none" stroke="rgba(235, 246, 255, 0.55)" stroke-width="4" stroke-linecap="round" />
+        <path d="M 72 182 Q 130 196, 188 182" fill="none" stroke="rgba(235, 246, 255, 0.6)" stroke-width="3.5" stroke-linecap="round" />
+        <path d="M 88 128 Q 130 138, 172 128" fill="none" stroke="rgba(235, 246, 255, 0.65)" stroke-width="3" stroke-linecap="round" />
+        <!-- 황금 가랜드 -->
+        <path d="M 96 116 Q 132 132, 165 118 M 77 170 Q 132 192, 184 172 M 57 228 Q 130 254, 203 228" fill="none" stroke="#ffd970" stroke-width="2.6" stroke-dasharray="5 4" opacity="0.85" />
+        <!-- 꼭대기 별 -->
+        <polygon class="tree-star" points="130,14 136,28 151,29 139,39 143,53 130,45 117,53 121,39 109,29 124,28" fill="#ffe169" />
+        <!-- 아래 선물 상자 -->
+        <rect x="76" y="304" width="32" height="28" rx="3" fill="#e63946" />
+        <rect x="90" y="304" width="5" height="28" fill="#ffd166" />
+        <rect x="76" y="315" width="32" height="5" fill="#ffd166" />
+        <!-- JavaScript가 반짝이는 전구를 추가할 그룹 -->
+        <g id="sideTreeLights"></g>
+      </svg>
+
+      <!-- 오른쪽 메인 대형 크리스마스 트리 -->
+      <svg class="hero-tree" id="heroTreeSvg" viewBox="0 0 320 430" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="pineDeep" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1b6b49" />
+            <stop offset="100%" stop-color="#092d1f" />
+          </linearGradient>
+          <linearGradient id="pineBright" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2a9464" />
+            <stop offset="100%" stop-color="#0f4732" />
+          </linearGradient>
+          <radialGradient id="starAura" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff9cc" stop-opacity="0.95" />
+            <stop offset="45%" stop-color="#ffd54f" stop-opacity="0.45" />
+            <stop offset="100%" stop-color="#ffd54f" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <!-- 설원 위 트리 그림자 -->
+        <ellipse cx="160" cy="402" rx="108" ry="18" fill="rgba(14, 38, 72, 0.32)" />
+
+        <!-- 나무 기둥 -->
+        <rect x="139" y="340" width="42" height="60" rx="5" fill="#5e3a21" />
+        <rect x="145" y="340" width="10" height="60" fill="#774b2c" opacity="0.55" />
+
+        <!-- 풍성한 5단 솔잎 층 -->
+        <path d="M 160 218 L 28 356 Q 160 380, 292 356 Z" fill="url(#pineDeep)" />
+        <path d="M 160 162 L 48 296 Q 160 318, 272 296 Z" fill="url(#pineBright)" />
+        <path d="M 160 114 L 72 236 Q 160 256, 248 236 Z" fill="url(#pineDeep)" />
+        <path d="M 160 72 L 94 182 Q 160 198, 226 182 Z" fill="url(#pineBright)" />
+        <path d="M 160 38 L 114 132 Q 160 144, 206 132 Z" fill="url(#pineDeep)" />
+
+        <!-- 가지 끝에 소복이 쌓인 눈 -->
+        <path d="M 28 356 Q 160 380, 292 356" fill="none" stroke="rgba(235, 246, 255, 0.52)" stroke-width="5" stroke-linecap="round" />
+        <path d="M 48 296 Q 160 318, 272 296" fill="none" stroke="rgba(235, 246, 255, 0.58)" stroke-width="4.5" stroke-linecap="round" />
+        <path d="M 72 236 Q 160 256, 248 236" fill="none" stroke="rgba(235, 246, 255, 0.62)" stroke-width="4" stroke-linecap="round" />
+        <path d="M 94 182 Q 160 198, 226 182" fill="none" stroke="rgba(235, 246, 255, 0.68)" stroke-width="3.5" stroke-linecap="round" />
+
+        <!-- 트리 황금 띠(가랜드) 장식 -->
+        <path d="M 122 118 Q 160 136, 198 118" fill="none" stroke="#ffd966" stroke-width="3" stroke-dasharray="6 4" opacity="0.9" />
+        <path d="M 100 172 Q 160 196, 220 172" fill="none" stroke="#ffd966" stroke-width="3.2" stroke-dasharray="6 4" opacity="0.9" />
+        <path d="M 76 228 Q 160 258, 244 228" fill="none" stroke="#ffd966" stroke-width="3.4" stroke-dasharray="7 4" opacity="0.9" />
+        <path d="M 52 290 Q 160 326, 268 290" fill="none" stroke="#ffd966" stroke-width="3.6" stroke-dasharray="7 5" opacity="0.9" />
+
+        <!-- 꼭대기 별 후광 + 황금 별 -->
+        <circle cx="160" cy="36" r="36" fill="url(#starAura)" />
+        <polygon class="tree-star" points="160,8 168,26 188,28 173,41 177,60 160,50 143,60 147,41 132,28 152,26" fill="#ffe66d" stroke="#fff9d6" stroke-width="1.5" />
+
+        <!-- 트리 아래 선물 상자들 -->
+        <g id="gifts">
+          <!-- 빨간 선물 -->
+          <rect x="82" y="362" width="44" height="38" rx="4" fill="#d62828" />
+          <rect x="101" y="362" width="7" height="38" fill="#ffd166" />
+          <rect x="82" y="378" width="44" height="7" fill="#ffd166" />
+          <!-- 파란 선물 -->
+          <rect x="190" y="366" width="42" height="34" rx="4" fill="#2a9d8f" />
+          <rect x="208" y="366" width="6" height="34" fill="#fff1d0" />
+          <rect x="190" y="380" width="42" height="6" fill="#fff1d0" />
+          <!-- 노란 작은 선물 -->
+          <rect x="148" y="374" width="32" height="28" rx="4" fill="#f4a261" />
+          <rect x="161" y="374" width="6" height="28" fill="#e63946" />
+          <rect x="148" y="385" width="32" height="6" fill="#e63946" />
+        </g>
+
+        <!-- JavaScript가 반짝이는 오너먼트와 전구 불빛을 생성할 그룹 -->
+        <g id="heroTreeLights"></g>
+      </svg>
+    </div>
+
+    <!-- 7. 화면 중앙 "Merry Christmas" 메시지 -->
+    <section class="greeting-wrap" aria-label="크리스마스 인사말">
+      <div class="greeting-badge">★ WINTER NIGHT WISHES ★</div>
+      <h1 class="greeting-title">Merry Christmas</h1>
+      <div class="greeting-divider" aria-hidden="true">❄</div>
+      <p class="greeting-sub">따뜻하고 반짝이는 크리스마스 밤 되세요</p>
+    </section>
+
+    <!-- 8. 하늘에서 내리는 눈송이 캔버스 -->
+    <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+    <!-- 9. 초보자도 재미있게 체험해볼 수 있는 간단한 인터랙션 버튼 -->
+    <div class="controls" role="toolbar" aria-label="애니메이션 조절 버튼">
+      <button class="ctrl-btn" id="snowToggleBtn" type="button">❄️ 눈 세기: 보통</button>
+      <button class="ctrl-btn" id="lightModeBtn" type="button">🎄 트리 불빛: 알록달록</button>
+      <button class="ctrl-btn" id="santaBtn" type="button">🎅 산타 다시 부르기</button>
+    </div>
+  </main>
+
+  <script>
+    /* =========================================================
+       JavaScript 애니메이션 엔진
+       - 외부 유료 API 없이 순수 HTML5 Canvas & DOM으로 구현
+       ========================================================= */
+
+    const skyCanvas = document.getElementById('skyCanvas');
+    const skyCtx = skyCanvas.getContext('2d');
+    const snowCanvas = document.getElementById('snowCanvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    const santaEl = document.getElementById('santaFlight');
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // 마우스 위치에 따라 눈이 살짝 바람을 타도록 하는 변수
+    let targetWind = 0.25;
+    let currentWind = 0.25;
+
+    // 캔버스 해상도를 화면 크기에 선명하게 맞추는 함수
+    function resizeCanvases() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      [skyCanvas, snowCanvas].forEach((canvas) => {
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      });
+
+      initStars();
+    }
+
+    /* =========================================================
+       1. 밤하늘 반짝이는 별 생성 및 그리기
+       ========================================================= */
+    const stars = [];
+    const STAR_COLORS = ['#ffffff', '#fff6d1', '#cce5ff', '#ffe2b8'];
+
+    function initStars() {
+      stars.length = 0;
+      const starCount = Math.min(130, Math.floor((width * height) / 9500));
+      for (let i = 0; i < starCount; i++) {
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * height * 0.68,
+          radius: Math.random() * 1.8 + 0.5,
+          alpha: Math.random() * 0.6 + 0.3,
+          speed: Math.random() * 0.003 + 0.001,
+          phase: Math.random() * Math.PI * 2,
+          color: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)]
+        });
+      }
+    }
+
+    /* =========================================================
+       2. 산타 썰매가 남기는 금빛 별가루 & 클릭 반짝이 입자
+       ========================================================= */
+    const sparkles = [];
+
+    function spawnSparkle(x, y, count = 1, burst = false) {
+      for (let i = 0; i < count; i++) {
+        const angle = burst ? Math.random() * Math.PI * 2 : Math.PI + (Math.random() - 0.5) * 0.8;
+        const speed = burst ? Math.random() * 2.8 + 0.7 : Math.random() * 1.1 + 0.2;
+        sparkles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed + (burst ? 0.2 : 0.35),
+          size: Math.random() * 2.8 + 1.2,
+          life: 1,
+          decay: burst ? Math.random() * 0.02 + 0.015 : Math.random() * 0.018 + 0.012,
+          color: Math.random() > 0.35 ? '#ffe484' : '#ffffff'
+        });
+      }
+    }
+
+    function updateAndDrawSky(time) {
+      skyCtx.clearRect(0, 0, width, height);
+
+      // 별 반짝임 그리기
+      for (const star of stars) {
+        const twinkle = 0.45 + 0.55 * Math.sin(time * star.speed + star.phase);
+        skyCtx.save();
+        skyCtx.globalAlpha = star.alpha * twinkle;
+        skyCtx.fillStyle = star.color;
+        skyCtx.beginPath();
+        skyCtx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+        skyCtx.fill();
+
+        // 큰 별에는 십자 반짝임 광선 추가
+        if (star.radius > 1.75 && twinkle > 0.75) {
+          skyCtx.strokeStyle = star.color;
+          skyCtx.lineWidth = 0.7;
+          skyCtx.beginPath();
+          skyCtx.moveTo(star.x - star.radius * 3, star.y);
+          skyCtx.lineTo(star.x + star.radius * 3, star.y);
+          skyCtx.moveTo(star.x, star.y - star.radius * 3);
+          skyCtx.lineTo(star.x, star.y + star.radius * 3);
+          skyCtx.stroke();
+        }
+        skyCtx.restore();
+      }
+
+      // 산타 별가루 및 클릭 스파클 그리기
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const p = sparkles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          sparkles.splice(i, 1);
+          continue;
+        }
+
+        skyCtx.save();
+        skyCtx.globalAlpha = p.life;
+        skyCtx.fillStyle = p.color;
+        skyCtx.shadowBlur = 10;
+        skyCtx.shadowColor = p.color;
+        skyCtx.beginPath();
+        skyCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        skyCtx.fill();
+        skyCtx.restore();
+      }
+    }
+
+    /* =========================================================
+       3. 하늘에서 내리는 다층 눈송이 애니메이션
+       ========================================================= */
+    const snowflakes = [];
+    let isHeavySnow = false;
+
+    function createSnowflake(randomY = false) {
+      // 깊이(layer): 0=먼 눈, 1=중간 눈, 2=가까운 큰 눈송이
+      const layer = Math.random() < 0.5 ? 0 : (Math.random() < 0.75 ? 1 : 2);
+      const isCrystal = layer === 2 && Math.random() < 0.42;
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * height : -15,
+        radius: layer === 0 ? Math.random() * 1.5 + 0.8 : layer === 1 ? Math.random() * 2.5 + 1.8 : Math.random() * 4.2 + 3.2,
+        speedY: layer === 0 ? Math.random() * 0.6 + 0.45 : layer === 1 ? Math.random() * 1.1 + 0.8 : Math.random() * 1.6 + 1.1,
+        swayAmp: Math.random() * 0.9 + 0.3,
+        swaySpeed: Math.random() * 0.002 + 0.0008,
+        phase: Math.random() * Math.PI * 2,
+        opacity: layer === 0 ? Math.random() * 0.35 + 0.35 : layer === 1 ? Math.random() * 0.4 + 0.5 : Math.random() * 0.3 + 0.68,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.015,
+        isCrystal
+      };
+    }
+
+    function setSnowCount(targetCount) {
+      while (snowflakes.length < targetCount) {
+        snowflakes.push(createSnowflake(true));
+      }
+      if (snowflakes.length > targetCount) {
+        snowflakes.length = targetCount;
+      }
+    }
+
+    // 6갈래 눈꽃 결정을 그리는 함수
+    function drawCrystalFlake(ctx, radius) {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 3) * i;
+        const xEnd = Math.cos(angle) * radius;
+        const yEnd = Math.sin(angle) * radius;
+        ctx.moveTo(0, 0);
+        ctx.lineTo(xEnd, yEnd);
+
+        // 작은 가지 표현
+        const bx = Math.cos(angle) * (radius * 0.62);
+        const by = Math.sin(angle) * (radius * 0.62);
+        const branchLen = radius * 0.3;
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(angle + 0.65) * branchLen, by + Math.sin(angle + 0.65) * branchLen);
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(angle - 0.65) * branchLen, by + Math.sin(angle - 0.65) * branchLen);
+      }
+      ctx.stroke();
+    }
+
+    function updateAndDrawSnow(time) {
+      snowCtx.clearRect(0, 0, width, height);
+      currentWind += (targetWind - currentWind) * 0.03;
+
+      for (const flake of snowflakes) {
+        const speedBoost = isHeavySnow ? 1.45 : 1;
+        flake.y += flake.speedY * speedBoost;
+        flake.x += Math.sin(time * flake.swaySpeed + flake.phase) * flake.swayAmp + currentWind * (flake.radius * 0.35);
+        flake.rotation += flake.rotSpeed;
+
+        // 화면 밖으로 나가면 다시 위쪽에서 등장
+        if (flake.y > height + 16) {
+          flake.y = -14;
+          flake.x = Math.random() * width;
+        }
+        if (flake.x > width + 18) flake.x = -16;
+        if (flake.x < -18) flake.x = width + 16;
+
+        snowCtx.save();
+        snowCtx.globalAlpha = flake.opacity;
+        snowCtx.translate(flake.x, flake.y);
+
+        if (flake.isCrystal) {
+          snowCtx.rotate(flake.rotation);
+          snowCtx.strokeStyle = '#ffffff';
+          snowCtx.lineWidth = 1.1;
+          drawCrystalFlake(snowCtx, flake.radius * 1.45);
+        } else {
+          const grad = snowCtx.createRadialGradient(0, 0, 0, 0, 0, flake.radius);
+          grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+          grad.addColorStop(1, 'rgba(220, 240, 255, 0)');
+          snowCtx.fillStyle = grad;
+          snowCtx.beginPath();
+          snowCtx.arc(0, 0, flake.radius, 0, Math.PI * 2);
+          snowCtx.fill();
+        }
+        snowCtx.restore();
+      }
+    }
+
+    /* =========================================================
+       4. 화면을 지나가는 산타와 루돌프 비행 애니메이션
+       ========================================================= */
+    const santaState = {
+      progress: 0.14,    // 첫 화면에서 바로 산타가 보이도록 시작 위치 조정
+      duration: 13500,   // 화면을 한 번 가로지르는 시간 (13.5초)
+      pauseTime: 2200,   // 화면 밖에서 잠시 쉬었다가 다시 등장하는 시간
+      pausedUntil: 0,
+      lastFrame: performance.now(),
+      sparkleTimer: 0
+    };
+
+    function resetSantaFlight() {
+      santaState.progress = -0.02;
+      santaState.pausedUntil = 0;
+    }
+
+    function updateSanta(now) {
+      const dt = Math.min(now - santaState.lastFrame, 50);
+      santaState.lastFrame = now;
+
+      if (now < santaState.pausedUntil) {
+        santaEl.style.opacity = '0';
+        return;
+      }
+
+      santaEl.style.opacity = '1';
+      santaState.progress += dt / santaState.duration;
+
+      if (santaState.progress > 1.12) {
+        santaState.progress = -0.12;
+        santaState.pausedUntil = now + santaState.pauseTime;
+        return;
+      }
+
+      const santaWidth = santaEl.offsetWidth || 340;
+      const startX = -santaWidth - 30;
+      const endX = width + 40;
+      const x = startX + (endX - startX) * santaState.progress;
+
+      // 밤하늘을 부드러운 물결 곡선으로 날아가는 높이 계산
+      const baseY = height * 0.14;
+      const waveY = Math.sin(santaState.progress * Math.PI * 3.2) * Math.min(34, height * 0.05);
+      const slope = Math.cos(santaState.progress * Math.PI * 3.2) * 5.5;
+      const y = baseY + waveY;
+
+      santaEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${slope.toFixed(2)}deg)`;
+
+      // 썰매 뒤쪽과 루돌프 코 주변에서 반짝이는 마법 별가루 생성
+      santaState.sparkleTimer += dt;
+      if (santaState.sparkleTimer > 42 && x > -santaWidth * 0.6 && x < width + 20) {
+        santaState.sparkleTimer = 0;
+        spawnSparkle(x + santaWidth * 0.18, y + santaWidth * 0.23, 2, false);
+        if (Math.random() < 0.35) {
+          spawnSparkle(x + santaWidth * 0.91, y + santaWidth * 0.12, 1, false);
+        }
+      }
+    }
+
+    /* =========================================================
+       5. 반짝이는 크리스마스 트리 전구 생성 및 점멸 애니메이션
+       ========================================================= */
+    const LIGHT_PALETTES = {
+      colorful: ['#ff4d6d', '#ffd166', '#4cc9f0', '#52e596', '#ff9f1c', '#ffffff'],
+      warmGold: ['#fff5cc', '#ffe066', '#ffbe3b', '#ffdf85', '#ffffff'],
+      iceBlue:  ['#ffffff', '#a8e6ff', '#56cfe1', '#72efdd', '#ffd166']
+    };
+
+    const LIGHT_MODE_NAMES = {
+      colorful: '알록달록',
+      warmGold: '따뜻한 금빛',
+      iceBlue: '겨울 얼음빛'
+    };
+
+    const lightModeOrder = ['colorful', 'warmGold', 'iceBlue'];
+    let currentLightModeIndex = 0;
+    const treeLightNodes = [];
+
+    // 트리 SVG 안에 전구와 오너먼트를 자동 배치하는 함수
+    function buildTreeLights(groupId, coordinates) {
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const group = document.getElementById(groupId);
+      group.innerHTML = '';
+
+      coordinates.forEach(([cx, cy, r], idx) => {
+        // 바깥쪽 은은한 빛 번짐(후광)
+        const halo = document.createElementNS(svgNS, 'circle');
+        halo.setAttribute('cx', cx);
+        halo.setAttribute('cy', cy);
+        halo.setAttribute('r', r * 2.7);
+        halo.setAttribute('opacity', '0.38');
+
+        // 안쪽 밝은 전구 알맹이
+        const bulb = document.createElementNS(svgNS, 'circle');
+        bulb.setAttribute('cx', cx);
+        bulb.setAttribute('cy', cy);
+        bulb.setAttribute('r', r);
+
+        // 반짝임 하이라이트 점
+        const shine = document.createElementNS(svgNS, 'circle');
+        shine.setAttribute('cx', cx - r * 0.28);
+        shine.setAttribute('cy', cy - r * 0.28);
+        shine.setAttribute('r', r * 0.32);
+        shine.setAttribute('fill', '#ffffff');
+        shine.setAttribute('opacity', '0.85');
+
+        group.appendChild(halo);
+        group.appendChild(bulb);
+        group.appendChild(shine);
+
+        treeLightNodes.push({
+          halo,
+          bulb,
+          index: idx,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.0025 + Math.random() * 0.003
+        });
+      });
+
+      applyLightPalette();
+    }
+
+    function applyLightPalette() {
+      const mode = lightModeOrder[currentLightModeIndex];
+      const palette = LIGHT_PALETTES[mode];
+      treeLightNodes.forEach((node) => {
+        const color = palette[node.index % palette.length];
+        node.bulb.setAttribute('fill', color);
+        node.halo.setAttribute('fill', color);
+      });
+    }
+
+    function animateTreeLights(time) {
+      for (const node of treeLightNodes) {
+        const glow = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * node.speed + node.phase));
+        node.bulb.setAttribute('opacity', (0.55 + glow * 0.45).toFixed(2));
+        node.halo.setAttribute('opacity', (glow * 0.46).toFixed(2));
+      }
+    }
+
+    // 메인 트리 전구 좌표 [x, y, 반지름]
+    const heroTreeCoords = [
+      [160, 82, 4.2], [142, 108, 4.5], [178, 110, 4.4],
+      [128, 140, 4.8], [156, 134, 4.2], [190, 142, 4.6],
+      [114, 174, 5.0], [144, 168, 4.6], [176, 172, 5.2], [206, 178, 4.5],
+      [98, 212, 5.2], [130, 204, 4.5], [164, 212, 5.4], [196, 206, 4.8], [222, 218, 4.6],
+      [88, 258, 5.4], [120, 250, 4.8], [152, 258, 5.0], [186, 252, 5.4], [218, 258, 4.9], [238, 268, 4.6],
+      [80, 308, 5.5], [110, 298, 5.0], [142, 308, 5.4], [176, 302, 5.2], [210, 308, 5.5], [240, 312, 5.0],
+      [56, 344, 5.2], [96, 342, 5.0], [134, 348, 5.4], [176, 346, 5.2], [218, 346, 5.4], [260, 344, 5.0]
+    ];
+
+    // 보조 트리 전구 좌표 [x, y, 반지름]
+    const sideTreeCoords = [
+      [130, 74, 3.8], [114, 104, 4.0], [148, 106, 4.0],
+      [100, 144, 4.3], [130, 140, 4.2], [160, 146, 4.2],
+      [90, 192, 4.5], [118, 186, 4.2], [146, 192, 4.6], [170, 194, 4.2],
+      [80, 244, 4.8], [108, 238, 4.5], [136, 244, 4.6], [164, 240, 4.8], [182, 248, 4.4],
+      [60, 282, 4.6], [96, 284, 4.5], [134, 288, 4.8], [170, 284, 4.6], [200, 286, 4.4]
+    ];
+
+    /* =========================================================
+       6. 마우스 & 버튼 인터랙션 이벤트 연결
+       ========================================================= */
+    window.addEventListener('resize', resizeCanvases);
+
+    // 마우스를 좌우로 움직이면 눈 내리는 바람 방향이 부드럽게 바뀜
+    window.addEventListener('pointermove', (e) => {
+      const normalized = (e.clientX / width - 0.5) * 2; // -1 ~ 1
+      targetWind = normalized * 1.15;
+    });
+
+    // 밤하늘 아무 곳이나 클릭하면 황금빛 별가루가 팡! 터짐
+    document.getElementById('scene').addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.controls')) return;
+      spawnSparkle(e.clientX, e.clientY, 18, true);
+    });
+
+    // 버튼 1: 눈 세기 토글
+    const snowToggleBtn = document.getElementById('snowToggleBtn');
+    snowToggleBtn.addEventListener('click', () => {
+      isHeavySnow = !isHeavySnow;
+      setSnowCount(isHeavySnow ? 260 : 140);
+      snowToggleBtn.textContent = isHeavySnow ? '❄️ 눈 세기: 함박눈' : '❄️ 눈 세기: 보통';
+    });
+
+    // 버튼 2: 트리 불빛 색상 모드 변경
+    const lightModeBtn = document.getElementById('lightModeBtn');
+    lightModeBtn.addEventListener('click', () => {
+      currentLightModeIndex = (currentLightModeIndex + 1) % lightModeOrder.length;
+      applyLightPalette();
+      const modeKey = lightModeOrder[currentLightModeIndex];
+      lightModeBtn.textContent = `🎄 트리 불빛: ${LIGHT_MODE_NAMES[modeKey]}`;
+    });
+
+    // 버튼 3: 산타 즉시 다시 소환
+    document.getElementById('santaBtn').addEventListener('click', () => {
+      resetSantaFlight();
+    });
+
+    /* =========================================================
+       7. 전체 애니메이션 메인 루프 실행 (60fps)
+       ========================================================= */
+    function animate(now) {
+      updateAndDrawSky(now);
+      updateAndDrawSnow(now);
+      updateSanta(now);
+      animateTreeLights(now);
+      requestAnimationFrame(animate);
+    }
+
+    // 초기 실행
+    resizeCanvases();
+    setSnowCount(140);
+    buildTreeLights('heroTreeLights', heroTreeCoords);
+    buildTreeLights('sideTreeLights', sideTreeCoords);
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
